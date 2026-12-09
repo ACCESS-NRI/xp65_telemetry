@@ -35,7 +35,11 @@ docker compose run --rm --no-deps --entrypoint bash ingester -c '
     done
     dump="$temp/events.ndjson"
     python /app/dump_conda_telemetry.py --source-dir "$temp/logs" --output-file "$dump"
+    database_url=${DATABASE_URL:-}
+    if [[ -z $database_url ]]; then
+        database_url="postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
+    fi
     python /app/upload_conda_telemetry.py \
-      --db "postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}" \
+      --db "$database_url" \
       --schema-file /schema.sql --tracked-packages-file /app/tracked_packages.txt "$dump"
 '
