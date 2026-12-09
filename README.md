@@ -42,6 +42,43 @@ A standalone Docker-based analytics system for ingesting and visualizing conda e
   - Supports partial ingestion with `INGEST_MAX_FILES`
   - Graceful handling of missing source directory
 
+## Pixi unique users
+
+The existing dashboard includes two Pixi panels at the top:
+
+- **Pixi: unique users overall** counts each NCI account once across all Pixi environments.
+- **Pixi: unique users per environment** counts distinct accounts for each Python core.
+
+Both use the selected dashboard time range (last 30 days by default), independently
+of the older environment dropdown. Repeated starts, jobs and releases do not
+inflate these counts. Existing analysis3 panels remain available below them.
+
+Pixi emits the same `env/user/imports.jsonl` layout under `/g/data/xp65/.logs`, with
+environment names `are-pixi-py313`, `are-pixi-py314` and `are-pixi-py315`. The minimal
+records contain `timestamp`, `user` and `release`; absent packages are accepted by
+the existing ingester. No schema migration or ingester rebuild is needed.
+
+Refresh the Pixi data from Gadi and ingest it with one command from this checkout:
+
+```bash
+bash scripts/refresh-pixi-usage.sh
+```
+
+The script reads `LOGS_SOURCE` from the environment or `.env`, copies only Pixi
+usage records over your existing Gadi SSH connection, preserves other logs, and
+runs the existing ingester to completion. It starts PostgreSQL/Grafana if needed.
+Set `PIXI_USAGE_SSH_HOST` or `PIXI_USAGE_SSH_COMMAND` if your SSH setup requires it.
+Grafana's file provider loads the updated dashboard JSON; if hosted elsewhere,
+update that checkout too. Grafana's automatic panel refresh does not synchronize
+logs from Gadi; run this command when fresh counts are needed.
+
+These counts measure accounts starting Python, not continuous notebook activity.
+The Pixi release repository's `scripts/init-usage-logs.sh` must provision writable
+log directories before rollout. Validate logging as an ordinary xp65 member.
+
+Run `python3 -m unittest discover -s tests` to check minimal-record ingestion and
+unique-user queries (including overlap between environments).
+
 ## Configuration
 
 Edit `.env` to customize:
